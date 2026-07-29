@@ -292,8 +292,9 @@ class FFmpeg:
         timeline_duration = sum(_frame_align(seg.part_duration, fps) for seg in segments)
         chains.append(
             f"[acat]loudnorm=I={loudness_i}:TP={loudness_tp}:LRA={loudness_lra},"
+            "asetpts=N/SR/TB,"
             f"apad=whole_dur={timeline_duration:.3f},"
-            f"atrim=duration={timeline_duration:.3f},asetpts=N/SR/TB[aout]"
+            f"atrim=duration={timeline_duration:.3f}[aout]"
         )
 
         dst.parent.mkdir(parents=True, exist_ok=True)
