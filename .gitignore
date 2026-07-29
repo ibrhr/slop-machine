@@ -1,0 +1,25 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local config and secrets (never commit)
+config.toml
+.env
+# Anything env-shaped: a stray `.env.bak` / `.envaaa` still holds a live API key.
+.env*
+
+# Pipeline outputs and media
+/assets/
+/runs/
+*.mp4
+*.mkv
+*.wav
+*.ass
+/models/

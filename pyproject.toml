@@ -1,0 +1,117 @@
+[project]
+name = "slop-machine"
+version = "0.1.0"
+description = "Generate short-form highlight videos from movies and TV episodes"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "pydantic>=2.7",
+    "typer>=0.16",
+]
+
+# Inference stack: install one of these two conflicting extras on every
+# development machine. `uv sync` alone (no extra) gets the core pipeline only;
+# tests pass without either.
+#
+#   uv sync --extra gpu   # CUDA 12.4, ~multi-GB torch wheels
+#   uv sync --extra cpu   # CPU-only, ~200MB torch wheels
+#
+# chatterbox-tts upstream hard-pins torch; numba>=0.62 is the first release
+# with Python 3.13 wheels. setuptools<81 because resemble-perth uses
+# pkg_resources (removed from setuptools 81+). Keep torch/torchaudio pins
+# in sync with chatterbox-tts when bumping it.
+[project.optional-dependencies]
+cpu = [
+    "faster-whisper>=1.1,<2",
+    "openai>=1,<2",
+    "chatterbox-tts==0.1.7",
+    "numba>=0.62",
+    "setuptools<81",
+    "torch==2.6.0; python_version < '3.14'",
+    "torch>=2.9.0; python_version >= '3.14'",
+    "torchaudio==2.6.0; python_version < '3.14'",
+    "torchaudio>=2.9.0; python_version >= '3.14'",
+]
+gpu = [
+    "faster-whisper>=1.1,<2",
+    "openai>=1,<2",
+    "chatterbox-tts==0.1.7",
+    "numba>=0.62",
+    "setuptools<81",
+    "torch==2.6.0; python_version < '3.14'",
+    "torch>=2.9.0; python_version >= '3.14'",
+    "torchaudio==2.6.0; python_version < '3.14'",
+    "torchaudio>=2.9.0; python_version >= '3.14'",
+]
+
+[project.scripts]
+slop = "app.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+conflicts = [[{ extra = "cpu" }, { extra = "gpu" }]]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu124", extra = "gpu", marker = "python_version < '3.14'" },
+    { index = "pytorch-cu130", extra = "gpu", marker = "python_version >= '3.14'" },
+]
+torchaudio = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu124", extra = "gpu", marker = "python_version < '3.14'" },
+    { index = "pytorch-cu130", extra = "gpu", marker = "python_version >= '3.14'" },
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.39.9",
+    "pre-commit>=4.6.1",
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = [
+    "unit: one first-party component with collaborators faked",
+    "integration: collaboration across components or a real process/package boundary",
+    "e2e: complete workflow from user input to final output",
+]
+
+[tool.basedpyright]
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+# Inference packages are optional extras. Providers import them lazily so
+# the core app and test suite run without them.
+reportMissingImports = false

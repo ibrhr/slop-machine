@@ -1,0 +1,8 @@
+{
+  "summary": "A visitor arrives unannounced and discovers a letter that changes everything. Forced to flee into the night, the group escapes by car as consequences loom.",
+  "scenes": [
+    {"start": 0, "end": 1, "reason": "Cold open that sets the tone instantly.", "importance": 8},
+    {"start": 2, "end": 3, "reason": "The pivotal discovery that drives the plot.", "importance": 10},
+    {"start": 4, "end": 5, "reason": "Urgent turning point with a strong hook.", "importance": 7}
+  ]
+}

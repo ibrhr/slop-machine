@@ -1,0 +1,133 @@
+# Slop Machine configuration. Every key is optional; unchanged keys use their
+# default from `app/config.py`. Copy to config.toml and adjust.
+#
+# Setup:
+#   uv sync                  # core + dev tools only (mocks work offline)
+#   uv sync --extra gpu      # CUDA 12.4 — full inference stack
+#   uv sync --extra cpu      # CPU-only — full inference stack
+#   uv run scripts/download_models.py   # local models into ./models/
+
+# ----------------------------------------------------------------- top-level
+
+# language = "en"
+# device = "gpu"            # "cpu" or "gpu"; overridden by SLOP_DEVICE env
+
+# ----------------------------------------------------------------- paths
+
+[paths]
+workdir_root = "runs"
+ffmpeg_bin = "ffmpeg"
+ffprobe_bin = "ffprobe"
+
+# --------------------------------------------------------------- providers
+#
+# Default: all providers are "mock" (offline, deterministic). Swap the
+# ``name`` key to wire a real provider and supply its ``options``.
+
+[providers.stt]
+name = "mock"
+# Real: faster-whisper (local model)
+# [providers.stt]
+# name = "faster_whisper"
+# options.model = "models/faster-distil-whisper-large-v3"
+# options.compute_type = "int8"
+# options.beam_size = 5
+# options.vad_filter = true
+# options.device = "cuda"        # default; set to "cpu" to override
+
+[providers.llm]
+name = "mock"
+# Real: OpenAI-compatible API
+# [providers.llm]
+# name = "openai"
+# # options.model = "deepseek-chat"           # or SLOP_LLM_MODEL
+# # options.api_key = "sk-..."                # or SLOP_LLM_API_KEY
+# # options.base_url = "https://api.deepseek.com"  # or SLOP_LLM_BASE_URL
+# # options.temperature = 0.7                 # omit for default (none)
+# # options.timeout_s = 120.0
+# # options.max_retries = 2
+# # options.structured_output_mode = "json_schema"  # default; use "json_object" for DeepSeek
+
+[providers.tts]
+name = "mock"
+# Real: chatterbox (local model)
+# [providers.tts]
+# name = "chatterbox"
+# options.model_dir = "models/chatterbox-turbo"
+# options.device = "cuda"                    # default; set to "cpu" to override
+# options.reference_audio = "path/to/voice.wav"  # omit for built-in voice
+#
+# Real: Fish Audio API (no local model needed)
+# [providers.tts]
+# name = "fish_audio"
+# # options.api_key = "fish-..."             # or SLOP_FISH_API_KEY
+# # options.model = "s2.1-pro-free"           # or SLOP_FISH_MODEL
+# # options.reference_id = "voice-model-id"   # or SLOP_FISH_REFERENCE_ID; omit for default voice
+# # options.base_url = "https://api.fish.audio"
+
+# -------------------------------------------------------------- selection
+
+[selection]
+min_scenes = 3
+max_scenes = 8
+min_scene_sentences = 2
+llm_target_duration_s = 180.0   # soft target (warning band)
+max_duration_s = 480.0          # hard cap, enforced by budgeting
+
+# ------------------------------------------------------------- commentary
+
+[commentary]
+max_count = 3
+max_words = 60
+pad_s = 0.3
+
+# ---------------------------------------------------------------- silence
+
+[silence]
+noise_db = -35.0
+min_duration_s = 1.0
+
+# -------------------------------------------------------------- placement
+
+[placement]
+bg_audio_volume = 0.0    # scene audio level under narration (0 = muted)
+
+# ----------------------------------------------------------------- output
+
+[output]
+profile = "vertical_9_16_blurpad"
+crop_width_ratio = 0.70
+# fps = 0.0                 # unset = keep source rate, subject to max_fps
+max_fps = 30.0
+blur_render_scale = 0.25    # blurred background only; foreground stays 1080x1920
+crf = 21
+preset = "veryfast"
+audio_bitrate_kbps = 128
+loudness_i = -16.0
+loudness_tp = -1.5
+loudness_lra = 11.0
+
+# -------------------------------------------------------------- subtitles
+
+[subtitles]
+enabled = true
+font = "DejaVu Sans"
+font_size_ratio = 0.075     # fraction of the frame's short edge
+primary_color = "&H00FFFFFF"
+highlight_color = "&H0000D7FF"
+outline_color = "&H00000000"
+outline = 3.5
+shadow = 0.0
+alignment = 2               # 2 = bottom-center, 5 = mid-center
+v_position = 0.78           # 0 = top of picture, 1 = bottom of picture
+highlight_active_word = true
+max_words_per_caption = 3
+max_caption_s = 2.0
+word_gap_s = 0.5
+tail_pad_s = 0.15
+require_word_timings = false
+
+# ------------------------------------------------------------------- tts
+
+[tts]
+voice = "default"
