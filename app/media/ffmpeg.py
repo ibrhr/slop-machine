@@ -258,9 +258,11 @@ class FFmpeg:
         for i, seg in enumerate(segments):
             # Scene audio: shifted into part time, padded to the full part
             # length, and dipped under each narration window.
+            part_duration = _frame_align(seg.part_duration, fps)
             chain = (
-                f"[{i}:a]{_STD_AFORMAT},adelay={round(seg.lead * 1000)}:all=1,"
-                f"apad,atrim=0:{_frame_align(seg.part_duration, fps):.3f}"
+                f"[{i}:a]{_STD_AFORMAT},asetpts=PTS-STARTPTS,"
+                f"adelay={round(seg.lead * 1000)}:all=1,"
+                f"apad=whole_dur={part_duration:.3f},atrim=duration={part_duration:.3f}"
             )
             for _, ov_start, ov_end in seg.overlays:
                 ws = seg.lead + (ov_start - seg.start)
@@ -271,7 +273,10 @@ class FFmpeg:
             mixed = [f"[s{i}]"]
             for j, (_, ov_start, _) in enumerate(seg.overlays):
                 delay_ms = round((seg.lead + (ov_start - seg.start)) * 1000)
-                chains.append(f"[{tts_input}:a]{_STD_AFORMAT},adelay={delay_ms}:all=1[t{i}_{j}]")
+                chains.append(
+                    f"[{tts_input}:a]{_STD_AFORMAT},asetpts=PTS-STARTPTS,"
+                    f"adelay={delay_ms}:all=1[t{i}_{j}]"
+                )
                 mixed.append(f"[t{i}_{j}]")
                 tts_input += 1
             if len(mixed) > 1:
@@ -284,7 +289,12 @@ class FFmpeg:
                 scene_labels.append(f"[s{i}]")
 
         chains.append(f"{''.join(scene_labels)}concat=n={len(segments)}:v=0:a=1[acat]")
-        chains.append(f"[acat]loudnorm=I={loudness_i}:TP={loudness_tp}:LRA={loudness_lra}[aout]")
+        timeline_duration = sum(_frame_align(seg.part_duration, fps) for seg in segments)
+        chains.append(
+            f"[acat]loudnorm=I={loudness_i}:TP={loudness_tp}:LRA={loudness_lra},"
+            f"apad=whole_dur={timeline_duration:.3f},"
+            f"atrim=duration={timeline_duration:.3f},asetpts=N/SR/TB[aout]"
+        )
 
         dst.parent.mkdir(parents=True, exist_ok=True)
         self._run(
